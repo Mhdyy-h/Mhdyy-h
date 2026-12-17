@@ -365,7 +365,7 @@ def arcade_sign():
 
 
 # ---------------------------------------------------------------- the live broadcast
-SIZE = 600                    # width of everything on the profile, in pixels
+SIZE = 720                    # width of everything on the profile, in pixels
 ROUNDS, BROADCASTS = 12, 24   # matches in one broadcast, and how many different broadcasts
 ROUND = 10.0                  # seconds per match
 PICK, SHOT, RESULT = 4.5, 6.0, 7.0  # when the model answers, the striker shoots, the score appears
