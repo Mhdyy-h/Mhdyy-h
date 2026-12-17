@@ -1,3 +1,0 @@
-<p align="center"><img src="../../img/2/4-4-right.svg" width="100%" align="top" alt="Saudi Arabia 1-1 Uruguay. You 4, model 2."><img src="../../img/crowd.svg" width="100%" align="top" alt=""><a href="5-5-right.md"><img src="../../img/pick-sweden.svg" width="33.33%" align="top" alt="Sweden win"></a><a href="5-4-wrong.md"><img src="../../img/pick-draw.svg" width="33.33%" align="top" alt="Draw"></a><a href="5-4-wrong.md"><img src="../../img/pick-tunisia.svg" width="33.33%" align="top" alt="Tunisia win"></a><img src="../../img/pitch.svg" width="100%" align="top" alt=""></p>
-
-Round 5 of 5. [Back to my profile](https://github.com/Mhdyy-h)

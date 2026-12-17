@@ -1,3 +1,0 @@
-<p align="center"><img src="../../img/14/start.svg" width="100%" align="top" alt="Beat my model. First match: South Africa v South Korea. Who wins?"><img src="../../img/crowd.svg" width="100%" align="top" alt=""><a href="1-1-right.md"><img src="../../img/pick-south-africa.svg" width="33.33%" align="top" alt="South Africa win"></a><a href="1-0-wrong.md"><img src="../../img/pick-draw.svg" width="33.33%" align="top" alt="Draw"></a><a href="1-0-wrong.md"><img src="../../img/pick-south-korea.svg" width="33.33%" align="top" alt="South Korea win"></a><img src="../../img/pitch.svg" width="100%" align="top" alt=""></p>
-
-Round 1 of 5. [Back to my profile](https://github.com/Mhdyy-h)
