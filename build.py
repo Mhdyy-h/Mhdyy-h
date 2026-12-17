@@ -1,127 +1,96 @@
-"""Beat my model: a World Cup guessing game that lives inside a GitHub profile.
+"""Beat my model: real World Cup matches, played live in one picture on my GitHub profile.
 
-`python build.py` draws every picture and writes README.md and the game pages.
-Every run opens the profile with the next game, and refreshes the contribution calendar.
-`python build.py sign` first adds the author of the triggering issue to the winners.
-Standard library only.
+`python build.py` draws every picture and writes README.md. Each hour the profile shows
+another of the 24 broadcasts. Standard library only.
 """
 import json
 import os
 import random
 import re
 import shutil
-import sys
 import time
 import urllib.request
 from pathlib import Path
-from urllib.parse import quote
 
 USER = "Mhdyy-h"
-REPO = f"https://github.com/{USER}/{USER}"
 ARCADE = "https://humain-vs-ia.vercel.app/"
 LINKEDIN = "https://www.linkedin.com/in/hajjouni-mehdi-6ab75a366"
 
-# 70 real group matches, real scores, and the pick my 7 June 2026 model makes for each.
+# All 72 group matches, real scores, and the pick my 7 June 2026 model makes for each.
 # (home, away, score, outcome, model's pick, model's confidence)   outcome: 0 home, 1 draw, 2 away
-GAMES = [
-    [
-        ("FRANCE", "SENEGAL", "3-1", 0, 0, 69),
-        ("BELGIUM", "EGYPT", "1-1", 1, 0, 68),
-        ("USA", "PARAGUAY", "4-1", 0, 2, 57),
-        ("QATAR", "SWITZERLAND", "1-1", 1, 2, 54),
-        ("PANAMA", "CROATIA", "0-1", 2, 2, 65),
-    ],
-    [
-        ("JORDAN", "ARGENTINA", "1-3", 2, 2, 86),
-        ("ECUADOR", "CURACAO", "0-0", 1, 0, 67),
-        ("CANADA", "QATAR", "6-0", 0, 0, 65),
-        ("SAUDI ARABIA", "URUGUAY", "1-1", 1, 2, 73),
-        ("SWEDEN", "TUNISIA", "5-1", 0, 0, 41),
-    ],
-    [
-        ("URUGUAY", "SPAIN", "0-1", 2, 2, 83),
-        ("JORDAN", "ALGERIA", "1-2", 2, 2, 55),
-        ("BELGIUM", "IRAN", "0-0", 1, 0, 65),
-        ("FRANCE", "IRAQ", "3-0", 0, 0, 78),
-        ("TURKEY", "USA", "3-2", 0, 0, 56),
-    ],
-    [
-        ("SENEGAL", "IRAQ", "5-0", 0, 0, 72),
-        ("EGYPT", "IRAN", "1-1", 1, 2, 48),
-        ("PARAGUAY", "AUSTRALIA", "0-0", 1, 0, 48),
-        ("PANAMA", "ENGLAND", "0-2", 2, 2, 73),
-        ("MEXICO", "SOUTH KOREA", "1-0", 0, 0, 45),
-    ],
-    [
-        ("CZECHIA", "MEXICO", "0-3", 2, 2, 56),
-        ("CROATIA", "GHANA", "2-1", 0, 0, 80),
-        ("NORWAY", "SENEGAL", "3-2", 0, 0, 51),
-        ("SPAIN", "CAPE VERDE", "0-0", 1, 0, 88),
-        ("USA", "AUSTRALIA", "2-0", 0, 2, 41),
-    ],
-    [
-        ("SCOTLAND", "BRAZIL", "0-3", 2, 2, 75),
-        ("COLOMBIA", "PORTUGAL", "0-0", 1, 2, 41),
-        ("NETHERLANDS", "SWEDEN", "5-1", 0, 0, 73),
-        ("BOSNIA", "QATAR", "3-1", 0, 0, 54),
-        ("NEW ZEALAND", "BELGIUM", "1-5", 2, 2, 82),
-    ],
-    [
-        ("UZBEKISTAN", "COLOMBIA", "1-3", 2, 2, 69),
-        ("SWITZERLAND", "CANADA", "2-1", 0, 0, 63),
-        ("GERMANY", "IVORY COAST", "2-1", 0, 0, 68),
-        ("NETHERLANDS", "JAPAN", "2-2", 1, 0, 58),
-        ("URUGUAY", "CAPE VERDE", "2-2", 1, 0, 76),
-    ],
-    [
-        ("SCOTLAND", "MOROCCO", "0-1", 2, 2, 61),
-        ("GERMANY", "CURACAO", "7-1", 0, 0, 80),
-        ("JAPAN", "SWEDEN", "1-1", 1, 0, 63),
-        ("SWITZERLAND", "BOSNIA", "4-1", 0, 0, 65),
-        ("IRAN", "NEW ZEALAND", "2-2", 1, 0, 78),
-    ],
-    [
-        ("AUSTRIA", "JORDAN", "3-1", 0, 0, 56),
-        ("IRAQ", "NORWAY", "1-4", 2, 2, 52),
-        ("BRAZIL", "HAITI", "3-0", 0, 0, 80),
-        ("PORTUGAL", "DR CONGO", "1-1", 1, 0, 71),
-        ("ENGLAND", "CROATIA", "4-2", 0, 0, 61),
-    ],
-    [
-        ("TUNISIA", "NETHERLANDS", "1-3", 2, 2, 68),
-        ("MEXICO", "SOUTH AFRICA", "2-0", 0, 0, 67),
-        ("PORTUGAL", "UZBEKISTAN", "5-0", 0, 0, 79),
-        ("ALGERIA", "AUSTRIA", "3-3", 1, 2, 48),
-        ("IVORY COAST", "ECUADOR", "1-0", 0, 2, 41),
-    ],
-    [
-        ("TURKEY", "PARAGUAY", "0-1", 2, 0, 47),
-        ("CURACAO", "IVORY COAST", "0-2", 2, 2, 71),
-        ("CANADA", "BOSNIA", "1-1", 1, 0, 63),
-        ("NORWAY", "FRANCE", "1-4", 2, 2, 68),
-        ("ARGENTINA", "AUSTRIA", "2-0", 0, 0, 81),
-    ],
-    [
-        ("ENGLAND", "GHANA", "0-0", 1, 0, 74),
-        ("ARGENTINA", "ALGERIA", "3-0", 0, 0, 79),
-        ("ECUADOR", "GERMANY", "2-1", 0, 2, 45),
-        ("TUNISIA", "JAPAN", "0-4", 2, 2, 63),
-        ("CAPE VERDE", "SAUDI ARABIA", "0-0", 1, 2, 45),
-    ],
-    [
-        ("DR CONGO", "UZBEKISTAN", "3-1", 0, 1, 37),
-        ("SPAIN", "SAUDI ARABIA", "4-0", 0, 0, 81),
-        ("HAITI", "SCOTLAND", "0-1", 2, 2, 58),
-        ("AUSTRALIA", "TURKEY", "2-0", 0, 2, 60),
-        ("CZECHIA", "SOUTH AFRICA", "1-1", 1, 0, 40),
-    ],
-    [
-        ("SOUTH AFRICA", "SOUTH KOREA", "1-0", 0, 2, 49),
-        ("BRAZIL", "MOROCCO", "1-1", 1, 0, 60),
-        ("NEW ZEALAND", "EGYPT", "1-3", 2, 2, 66),
-        ("COLOMBIA", "DR CONGO", "1-0", 0, 0, 71),
-        ("GHANA", "PANAMA", "1-0", 0, 0, 46),
-    ],
+MATCHES = [
+    ("MEXICO", "SOUTH AFRICA", "2-0", 0, 0, 67),
+    ("SOUTH KOREA", "CZECHIA", "2-1", 0, 0, 42),
+    ("CANADA", "BOSNIA", "1-1", 1, 0, 63),
+    ("USA", "PARAGUAY", "4-1", 0, 2, 57),
+    ("QATAR", "SWITZERLAND", "1-1", 1, 2, 54),
+    ("BRAZIL", "MOROCCO", "1-1", 1, 0, 60),
+    ("HAITI", "SCOTLAND", "0-1", 2, 2, 58),
+    ("AUSTRALIA", "TURKEY", "2-0", 0, 2, 60),
+    ("GERMANY", "CURACAO", "7-1", 0, 0, 80),
+    ("NETHERLANDS", "JAPAN", "2-2", 1, 0, 58),
+    ("IVORY COAST", "ECUADOR", "1-0", 0, 2, 41),
+    ("SWEDEN", "TUNISIA", "5-1", 0, 0, 41),
+    ("SPAIN", "CAPE VERDE", "0-0", 1, 0, 88),
+    ("BELGIUM", "EGYPT", "1-1", 1, 0, 68),
+    ("SAUDI ARABIA", "URUGUAY", "1-1", 1, 2, 73),
+    ("IRAN", "NEW ZEALAND", "2-2", 1, 0, 78),
+    ("FRANCE", "SENEGAL", "3-1", 0, 0, 69),
+    ("IRAQ", "NORWAY", "1-4", 2, 2, 52),
+    ("ARGENTINA", "ALGERIA", "3-0", 0, 0, 79),
+    ("AUSTRIA", "JORDAN", "3-1", 0, 0, 56),
+    ("PORTUGAL", "DR CONGO", "1-1", 1, 0, 71),
+    ("ENGLAND", "CROATIA", "4-2", 0, 0, 61),
+    ("GHANA", "PANAMA", "1-0", 0, 0, 46),
+    ("UZBEKISTAN", "COLOMBIA", "1-3", 2, 2, 69),
+    ("CZECHIA", "SOUTH AFRICA", "1-1", 1, 0, 40),
+    ("SWITZERLAND", "BOSNIA", "4-1", 0, 0, 65),
+    ("CANADA", "QATAR", "6-0", 0, 0, 65),
+    ("MEXICO", "SOUTH KOREA", "1-0", 0, 0, 45),
+    ("USA", "AUSTRALIA", "2-0", 0, 2, 41),
+    ("SCOTLAND", "MOROCCO", "0-1", 2, 2, 61),
+    ("BRAZIL", "HAITI", "3-0", 0, 0, 80),
+    ("TURKEY", "PARAGUAY", "0-1", 2, 0, 47),
+    ("NETHERLANDS", "SWEDEN", "5-1", 0, 0, 73),
+    ("GERMANY", "IVORY COAST", "2-1", 0, 0, 68),
+    ("ECUADOR", "CURACAO", "0-0", 1, 0, 67),
+    ("TUNISIA", "JAPAN", "0-4", 2, 2, 63),
+    ("SPAIN", "SAUDI ARABIA", "4-0", 0, 0, 81),
+    ("BELGIUM", "IRAN", "0-0", 1, 0, 65),
+    ("URUGUAY", "CAPE VERDE", "2-2", 1, 0, 76),
+    ("NEW ZEALAND", "EGYPT", "1-3", 2, 2, 66),
+    ("ARGENTINA", "AUSTRIA", "2-0", 0, 0, 81),
+    ("FRANCE", "IRAQ", "3-0", 0, 0, 78),
+    ("NORWAY", "SENEGAL", "3-2", 0, 0, 51),
+    ("JORDAN", "ALGERIA", "1-2", 2, 2, 55),
+    ("PORTUGAL", "UZBEKISTAN", "5-0", 0, 0, 79),
+    ("ENGLAND", "GHANA", "0-0", 1, 0, 74),
+    ("PANAMA", "CROATIA", "0-1", 2, 2, 65),
+    ("COLOMBIA", "DR CONGO", "1-0", 0, 0, 71),
+    ("BOSNIA", "QATAR", "3-1", 0, 0, 54),
+    ("SWITZERLAND", "CANADA", "2-1", 0, 0, 63),
+    ("MOROCCO", "HAITI", "4-2", 0, 0, 74),
+    ("SCOTLAND", "BRAZIL", "0-3", 2, 2, 75),
+    ("SOUTH AFRICA", "SOUTH KOREA", "1-0", 0, 2, 49),
+    ("CZECHIA", "MEXICO", "0-3", 2, 2, 56),
+    ("CURACAO", "IVORY COAST", "0-2", 2, 2, 71),
+    ("ECUADOR", "GERMANY", "2-1", 0, 2, 45),
+    ("TUNISIA", "NETHERLANDS", "1-3", 2, 2, 68),
+    ("JAPAN", "SWEDEN", "1-1", 1, 0, 63),
+    ("TURKEY", "USA", "3-2", 0, 0, 56),
+    ("PARAGUAY", "AUSTRALIA", "0-0", 1, 0, 48),
+    ("SENEGAL", "IRAQ", "5-0", 0, 0, 72),
+    ("NORWAY", "FRANCE", "1-4", 2, 2, 68),
+    ("URUGUAY", "SPAIN", "0-1", 2, 2, 83),
+    ("CAPE VERDE", "SAUDI ARABIA", "0-0", 1, 2, 45),
+    ("NEW ZEALAND", "BELGIUM", "1-5", 2, 2, 82),
+    ("EGYPT", "IRAN", "1-1", 1, 2, 48),
+    ("PANAMA", "ENGLAND", "0-2", 2, 2, 73),
+    ("CROATIA", "GHANA", "2-1", 0, 0, 80),
+    ("DR CONGO", "UZBEKISTAN", "3-1", 0, 1, 37),
+    ("COLOMBIA", "PORTUGAL", "0-0", 1, 2, 41),
+    ("JORDAN", "ARGENTINA", "1-3", 2, 2, 86),
+    ("ALGERIA", "AUSTRIA", "3-3", 1, 2, 48),
 ]
 COLOURS = {  # board, lettering
     "ALGERIA": ("#f4f4f4", "#0a7d3f"), "ARGENTINA": ("#74b6ea", "#10254f"), "AUSTRALIA": ("#ffcd1c", "#0b5c3b"),
@@ -202,75 +171,20 @@ def svg(width, height, title, body, css=""):
 
 
 # ---------------------------------------------------------------- the stadium, top to bottom
-def screen(lines, title, confetti=False):
-    """The big LED screen. lines: (text, size 1-3, colour, blink?)"""
-    gap, pad = 18, 27
-    inner = sum(7 * 3 * size for _, size, *_ in lines) + gap * (len(lines) - 1)
-    h = inner + pad * 2 + 42
-    rnd = random.Random(5)
-    body = [f'<rect width="{W}" height="{h}" fill="{SKY}"/>']
-    for _ in range(26):
-        x = rnd.choice([rnd.randint(2, 58), rnd.randint(782, 836)])
-        body.append(f'<rect x="{x}" y="{rnd.randint(4, h - 60)}" width="3" height="3" fill="#5d76b5"/>')
-    for x in (9, W - 48):  # floodlights
-        body.append(f'<rect x="{x + 16}" y="72" width="7" height="{h}" fill="#51679f"/>'
-                    f'<rect x="{x}" y="24" width="39" height="51" fill="#51679f"/><g class="f">'
-                    + "".join(f'<rect x="{x + 4 + i * 11}" y="{29 + j * 15}" width="9" height="11" fill="#fff6c9"/>'
-                              for i in range(3) for j in range(3)) + "</g>")
-    body.append(f'<rect x="60" y="18" width="720" height="{h - 30}" fill="{STEEL}"/>'
-                f'<rect x="66" y="24" width="708" height="{h - 42}" fill="{PANEL}"/>'
-                f'<rect x="180" y="{h - 12}" width="18" height="12" fill="{STEEL}"/>'
-                f'<rect x="642" y="{h - 12}" width="18" height="12" fill="{STEEL}"/>')
-    y = 24 + pad
-    for text, size, colour, *blink in lines:
-        wide = len(columns(text)) * 3 * size
-        assert wide <= 696, (text, wide)
-        body.append(letters(text, W / 2, y, 3 * size, colour, extra='class="b"' if blink else ""))
-        y += 21 * size + gap
-    # dark grid over the lettering turns solid strokes into single LEDs
-    body.append('<defs><pattern id="g" width="3" height="3" patternUnits="userSpaceOnUse">'
-                f'<path d="M0 0h3v.6h-2.4v2.4h-.6z" fill="{PANEL}"/></pattern></defs>'
-                f'<rect x="66" y="24" width="708" height="{h - 42}" fill="url(#g)" shape-rendering="auto"/>')
-    css = (".b{animation:b 1.4s steps(1) infinite}@keyframes b{60%{opacity:.15}}"
-           ".f{animation:f 5s steps(1) infinite}@keyframes f{92%{opacity:.6}94%{opacity:1}96%{opacity:.7}98%{opacity:1}}")
-    if confetti:
-        for i in range(70):
-            body.append(f'<rect class="c" x="{rnd.randint(0, W)}" y="{rnd.randint(0, h)}" width="6" height="9" '
-                        f'fill="{rnd.choice([AMBER, GREEN, RED, WHITE, "#6fb7ff"])}" '
-                        f'style="animation-delay:-{rnd.random() * 4:.1f}s"/>')
-        css += f".c{{animation:c 4s linear infinite}}@keyframes c{{from{{transform:translateY(-{h}px)}}to{{transform:translateY({h}px)}}}}"
-    return svg(W, h, title, "".join(body), css)
-
-
 def crowd():
-    rnd, step, h = random.Random(3), 15, 102
+    """Two rows of fans doing the wave, 60 high. Returns the drawing and its animation."""
+    rnd, step = random.Random(3), 15
     shirts = ["#e8483f", "#ffd23f", "#f4f4f4", "#3d8bfd", "#37b26c", "#ff8a3d"]
     skins = ["#f1c9a5", "#d9a066", "#a66a3f", "#6e4326"]
-    out = [f'<rect width="{W}" height="{h}" fill="{SKY}"/><rect y="12" width="{W}" height="{h}" fill="#0d1d45"/>']
+    out = [f'<rect width="{W}" height="60" fill="#0d1d45"/>']
     for c in range(W // step):
         people = ""
-        for r in range(4):
+        for r in range(2):
             x, y = c * step + (7 if r % 2 else 0), 18 + r * 22
             people += (f'<rect x="{x}" y="{y + 9}" width="12" height="18" fill="{rnd.choice(shirts)}"/>'
                        f'<rect x="{x + 3}" y="{y}" width="6" height="8" fill="{rnd.choice(skins)}"/>')
         out.append(f'<g class="w" style="animation-delay:{c * .045 - 5:.2f}s">{people}</g>')
-    return svg(W, h, "A crowd doing the wave", "".join(out),
-               ".w{animation:w 5s steps(12) infinite}@keyframes w{0%,14%,100%{transform:none}7%{transform:translateY(-12px)}}")
-
-
-def board(width, lines, colours, title, h=93):
-    """A pitchside advertising board. The ones with a choice on them are links."""
-    bg, fg = colours
-    body = [f'<rect width="{width}" height="{h}" fill="#0d1d45"/>',
-            f'<rect x="3" y="3" width="{width - 6}" height="{h - 9}" fill="{bg}"/>',
-            f'<rect x="3" y="{h - 12}" width="{width - 6}" height="6" fill="#000" opacity=".22"/>']
-    total = sum(7 * px for _, px in lines) + 9 * (len(lines) - 1)
-    y = (h - 9 - total) / 2 + 1
-    for text, px in lines:
-        assert len(columns(text)) * px <= width - 18, text
-        body.append(letters(text, width / 2, y, px, fg))
-        y += 7 * px + 9
-    return svg(width, h, title, "".join(body))
+    return "".join(out), ".w{animation:w 5s steps(12) infinite}@keyframes w{0%,14%,100%{transform:none}7%{transform:translateY(-12px)}}"
 
 
 PLAYER = ["..hhh...", "..hss...", "..sss...", ".yyyyy..", "syyyyys.", "s.yyy.s.", "..yyy...", "..bbb...", "..b.b...", ".ss.ss..", ".s...s..", "kk...kk."]
@@ -279,34 +193,14 @@ SKIN = {"h": "#3a2412", "s": "#d9a066", "y": AMBER, "b": "#1b3a8a", "k": "#16161
         "r": "#ff5147", "g": "#c9d4ea", "c": "#17c3ff", "d": "#6f80a6"}
 
 
-def pitch():
-    h = 165
-    body = ["".join(f'<rect x="{i * 84}" width="84" height="{h}" fill="{"#2e9b4f" if i % 2 else "#278a45"}"/>' for i in range(10)),
-            f'<path d="M0 12h{W}v4H0zM600 16h4v{h}h-4z" fill="#e9fff0" opacity=".8"/>']
-    # goal, with net
-    net = "".join(f'<path d="M{x} 39h2v96h-2z"/>' for x in range(726, 816, 12)) + \
-          "".join(f'<path d="M720 {y}h96v2h-96z"/>' for y in range(48, 135, 12))
-    body.append(f'<g fill="#d8ecff" opacity=".55">{net}</g><path d="M714 33h108v6H714zM714 33h6v105h-6z" fill="#fff"/>')
-    body.append(f'<g class="p"><rect x="165" y="135" width="48" height="6" fill="#14602e" opacity=".5"/>{sprite(PLAYER, SKIN, 165, 66, 6)}</g>')
-    body.append(f'<g class="k">{sprite(ROBOT, SKIN, 654, 66, 6)}</g>')
-    body.append('<g class="o"><path d="M240 120h12v3h3v12h-3v3h-12v-3h-3v-12h3z" fill="#fff"/><path d="M243 126h6v6h-6z" fill="#16161d"/></g>')
-    css = (".p{animation:p 4s steps(1) infinite}@keyframes p{0%,100%{transform:translateX(-72px)}4%{transform:translate(-54px,-6px)}"
-           "8%{transform:translateX(-36px)}12%{transform:translate(-18px,-6px)}16%,60%{transform:none}}"
-           ".o{animation:o 4s linear infinite}@keyframes o{0%,17%{transform:none}25%{transform:translate(250px,-92px)}"
-           "33%,80%{transform:translate(528px,-66px)}82%,100%{transform:none;opacity:1}81%{opacity:0}}"
-           ".k{animation:k 4s steps(1) infinite}@keyframes k{0%,100%{transform:none}6%{transform:translateY(-6px)}12%{transform:none}"
-           "24%{transform:translateY(-12px)}28%{transform:translateY(-24px)}36%{transform:translateY(-6px)}40%{transform:none}}")
-    return svg(W, h, "A striker in orange shoots past a robot goalkeeper", "".join(body), css)
-
-
 def forecast():
     rows = [("SPAIN", "32%", "SPAIN", "1"), ("ARGENTINA", "21%", "ARGENTINA", "2"),
             ("FRANCE", "13%", "ENGLAND", "3"), ("ENGLAND", "6%", "FRANCE", "4")]
-    h = 354
-    ys = [141 + i * 48 for i in range(4)]
+    h = 300
+    ys = [126 + i * 39 for i in range(4)]
     body = [f'<rect width="{W}" height="{h}" fill="{STEEL}"/><rect x="6" y="6" width="{W - 12}" height="{h - 12}" fill="{PANEL}"/>',
-            letters("MY MODEL SAID", 45, 33, 3, AMBER, "start"), letters("5 JUNE 2026", 45, 66, 3, STEEL, "start"),
-            letters("THE WORLD CUP SAID", 795, 33, 3, AMBER, "end"), letters("19 JULY 2026", 795, 66, 3, STEEL, "end")]
+            letters("MY MODEL SAID", 45, 27, 3, AMBER, "start"), letters("5 JUNE 2026", 45, 57, 3, STEEL, "start"),
+            letters("THE WORLD CUP SAID", 795, 27, 3, AMBER, "end"), letters("19 JULY 2026", 795, 57, 3, STEEL, "end")]
     for y, (a, p, b, r) in zip(ys, rows):
         body += [letters(a, 45, y, 3, WHITE, "start"), letters(p, 279, y, 3, AMBER, "end"),
                  letters(r, 540, y, 3, AMBER, "start"), letters(b, 579, y, 3, WHITE, "start")]
@@ -459,7 +353,7 @@ def cabinet(name):
             f'{letters(label, 140, 180, 3, AMBER)}'
             f'<path d="M44 210h192v24H44z" fill="{colour}"/><path d="M71 219h24v9H71z" fill="{dark}"/><path d="M80 210h6v15h-6z" fill="#c9d4ea"/><path d="M76 204h14v10H76z" fill="#ff5147"/>'
             f'<path d="M164 218h12v9h-12zM185 218h12v9h-12z" fill="{dark}"/>')
-    return svg(280, h, f"{name.title()}: {label.lower()}", body, css)
+    return svg(220, h, f"{name.title()}: {label.lower()}", f'<g transform="translate(-30 0)">{body}</g>', css)
 
 
 def arcade_sign():
@@ -470,153 +364,178 @@ def arcade_sign():
                + letters("I TRAINED SIX MORE AIS. BEAT THEM TOO", W / 2, 30, 3, WHITE), css)
 
 
-# ---------------------------------------------------------------- pages
+# ---------------------------------------------------------------- the live broadcast
+SIZE = 600                    # width of everything on the profile, in pixels
+ROUNDS, BROADCASTS = 12, 24   # matches in one broadcast, and how many different broadcasts
+ROUND = 10.0                  # seconds per match
+PICK, SHOT, RESULT = 4.5, 6.0, 7.0  # when the model answers, the striker shoots, the score appears
+LOOP = ROUND * (ROUNDS + 1)   # the extra round is the full-time card
+
+
 def fits(text, px, width):
     return len(columns(text)) * px <= width
 
 
-def link(href, image, width, alt, here):
-    img = f'<img src="{here}img/{image}" width="{width}" align="top" alt="{alt}">'
-    return f'<a href="{href}">{img}</a>' if href else img
+def picture(image, alt, width=SIZE):
+    """GitHub turns a plain image into a link to its file. Inside <picture> it stays a picture."""
+    return f'<picture><img src="./img/{image}" width="{width}" align="top" alt="{alt}"></picture>'
 
 
-def slug(name):
-    return "pick-" + name.lower().replace(" ", "-") + ".svg"
+def link(href, image, alt, width=SIZE):
+    return f'<a href="{href}"><img src="./img/{image}" width="{width}" align="top" alt="{alt}"></a>'
 
 
-def nice(name):
-    return {"USA": "USA", "DR CONGO": "DR Congo"}.get(name, name.title())
+def programme(number):
+    """Twelve matches that look like the whole tournament: 7 or 8 right for the model, 3 or 4 draws."""
+    rnd = random.Random(1000 + number)
+    while True:
+        games = rnd.sample(MATCHES, ROUNDS)
+        right, draws = sum(m[3] == m[4] for m in games), sum(m[3] == 1 for m in games)
+        if right in (7, 8) and draws in (3, 4) and games[0][3] != 1:
+            return games
 
 
-def answers(game, n, score, here, pages):
-    home, away, _, outcome, *_ = game[n]
-    out = []
-    for pick, name in enumerate([home, "DRAW", away]):
-        right = pick == outcome
-        out.append(link(f"{pages}{n + 1}-{score + right}-{'right' if right else 'wrong'}.md", slug(name), "33.33%",
-                        "Draw" if pick == 1 else f"{nice(name)} win", here))
-    return "".join(out)
+def share(seconds):
+    return f"{100 * seconds / LOOP:.3f}%"
 
 
-def scene(top, top_alt, row, here):
-    return (f'<p align="center">{link("", top, "100%", top_alt, here)}{link("", "crowd.svg", "100%", "", here)}'
-            f'{row}{link("", "pitch.svg", "100%", "", here)}')
+def window(name, start, end):
+    """An animation that shows its element only between two moments of its round."""
+    before = f"0%,{share(start - .01)}{{opacity:0}}" if start else ""
+    return f"@keyframes {name}{{{before}{share(start)},{share(end - .01)}{{opacity:1}}{share(end)},100%{{opacity:0}}}}"
 
 
-def opening(game):
-    home, away = game[0][:2]
-    title = f"{home} V {away}"
-    names = [(title, 2, WHITE)] if fits(title, 6, 696) else [(home, 2, WHITE), (f"V {away}", 2, WHITE)]
-    return screen([("BEAT MY MODEL", 3, AMBER), *names, ("WHO WINS? CLICK A BOARD", 1, GREEN, True)], "Beat my model")
+def timed(name, start, body, still=False):
+    """Show body with one of the windows above, in the round that begins at start seconds."""
+    return f'<g class="t{" s" if still else ""}" style="animation-name:{name};animation-delay:{start - LOOP:g}s">{body}</g>'
 
 
-def write_game(root, g, game):
-    """One game is five matches: a start page, then one page for every possible score."""
-    pages, art = root / "game" / str(g), root / "img" / str(g)
-    pages.mkdir(parents=True)
-    art.mkdir(parents=True)
-    home_link = f"[Back to my profile](https://github.com/{USER})"
-    question = f"First match: {nice(game[0][0])} v {nice(game[0][1])}. Who wins?"
-    (art / "start.svg").write_text(opening(game), encoding="utf-8")
-    (pages / "start.md").write_text(scene(f"{g}/start.svg", f"Beat my model. {question}", answers(game, 0, 0, "../../", ""), "../../")
-                                    + f"</p>\n\nRound 1 of {len(game)}. {home_link}\n", encoding="utf-8")
-    for n, (home, away, result, outcome, pick, sure) in enumerate(game, 1):
-        model = sum(m[3] == m[4] for m in game[:n])
+def broadcast(number):
+    games = programme(number)
+    right = sum(m[3] == m[4] for m in games)
+    fans, wave = crowd()
+    stand, boards, grass, tally = 288, 348, 441, 606
+    out = [f'<rect width="{W}" height="663" fill="{SKY}"/>']
+    rnd = random.Random(5)
+    out += [f'<rect x="{rnd.choice([rnd.randint(2, 55), rnd.randint(785, 836)])}" y="{rnd.randint(4, 230)}" width="3" height="3" fill="#8ea4cf"/>' for _ in range(26)]
+    for x in (9, W - 48):  # floodlights
+        out.append(f'<path d="M{x + 16} 72h7v216h-7zM{x} 24h39v51h-39z" fill="#51679f"/><g fill="#fff6c9">'
+                   + "".join(f'<rect x="{x + 4 + i * 11}" y="{29 + j * 15}" width="9" height="11"/>' for i in range(3) for j in range(3)) + "</g>")
+    out.append(f'<path d="M60 12h720v264H60zM180 276h18v12h-18zM642 276h18v12h-18z" fill="{STEEL}"/><path d="M66 18h708v252H66z" fill="{PANEL}"/>')
+    out.append(letters("BEAT MY MODEL", 90, 36, 6, AMBER, "start"))
+    out.append(f'<g transform="translate(0 {stand})">{fans}</g>')
+
+    # pitch, goal, players
+    out.append(f'<g transform="translate(0 {grass})">'
+               + "".join(f'<rect x="{i * 84}" width="84" height="165" fill="{"#2e9b4f" if i % 2 else "#278a45"}"/>' for i in range(10))
+               + '<path d="M0 12h840v4H0zM600 16h4v149h-4z" fill="#e9fff0" opacity=".8"/><g fill="#d8ecff" opacity=".55">'
+               + "".join(f'<path d="M{x} 39h2v96h-2z"/>' for x in range(726, 816, 12)) + "".join(f'<path d="M720 {y}h96v2h-96z"/>' for y in range(48, 135, 12))
+               + '</g><path d="M714 33h108v6H714zM714 33h6v105h-6z" fill="#fff"/></g>')
+    robot = sprite(ROBOT, SKIN, 0, 0, 6)
+    ball = '<path d="M3-3h12v3h3v12h-3v3H3v-3H0V0h3z" fill="#fff"/><path d="M6 3h6v6H6z" fill="#16161d"/>'
+    out.append(f'<defs><g id="r">{robot}</g><g id="b">{ball}</g></defs>')
+    out.append(f'<g transform="translate(165 {grass + 66})"><g class="p"><rect y="69" width="48" height="6" fill="#14602e" opacity=".5"/>{sprite(PLAYER, SKIN, 0, 0, 6)}</g></g>')
+    out.append(f'<use href="#r" class="k" x="654" y="{grass + 66}"/><use href="#b" class="o" x="237" y="{grass + 123}"/>')
+
+    score = 0
+    for i, (home, away, result, outcome, pick, sure) in enumerate(games):
+        start, good = i * ROUND, outcome == pick
+        score += good
         said = [home, "A DRAW", away][pick]
-        got = pick == outcome
-        reply = next(t for t in (f"MY MODEL SAID {said}, {sure}% SURE, AND {'GOT IT' if got else 'MISSED'}",
-                                 f"MY MODEL SAID {said}, {sure}%. {'RIGHT' if got else 'WRONG'}") if fits(t, 3, 690))
-        for right in (True, False):
-            for score in range(n + 1):
-                if (right and score == 0) or (not right and score == n):
-                    continue
-                name, last = f"{n}-{score}-{'right' if right else 'wrong'}", n == len(game)
-                lines = [("YOU GOT IT" if right else "NOT THIS TIME", 2, GREEN if right else RED),
-                         (f"{home} {result} {away}", 1, WHITE), (reply, 1, STEEL),
-                         (f"YOU {score}-{model} MODEL", 3 if last else 2, AMBER)]
-                if not last:
-                    lines.append((f"NEXT: {game[n][0]} V {game[n][1]}", 1, GREEN, True))
-                    row, text = answers(game, n, score, "../../", ""), f"Round {n + 1} of {len(game)}. {home_link}"
-                else:
-                    won = score > model
-                    lines.append(("YOU BEAT MY MODEL!" if won else "LEVEL. NOT BAD AT ALL" if score == model else "MY MODEL WINS. REMATCH?", 1,
-                                  GREEN if won else AMBER if score == model else RED, True))
-                    sign_up = f"{REPO}/issues/new?title={quote(f'I beat the model {score}-{model}')}&body={quote('Press the green button and your name goes up on the board.')}"
-                    row = link(f"../{g % len(GAMES) + 1}/start.md", "again.svg", "50%", "Play five new matches", "../../") + \
-                        link(sign_up if won else f"https://github.com/{USER}/FIFA-World-cup-prediction-2026",
-                             "sign.svg" if won else "look.svg", "50%", "Sign the winners' board" if won else "Look inside the model", "../../")
-                    text = ("**Its blind spot:** over all 72 group matches the model got 44 right. It found the winner in 44 of the 52 "
-                            f"matches that had one, and it missed every one of the 20 draws.\n\n{home_link}")
-                (art / f"{name}.svg").write_text(screen(lines, f"You {score}, model {model}", confetti=last and score > model), encoding="utf-8")
-                (pages / f"{name}.md").write_text(
-                    scene(f"{g}/{name}.svg", f"{nice(home)} {result} {nice(away)}. You {score}, model {model}.", row, "../../")
-                    + f"</p>\n\n{text}\n", encoding="utf-8")
+        out.append(timed("all", start, letters(f"{i + 1}/{ROUNDS}", 750, 36, 6, STEEL, "end")
+                         + letters(home, 90, 105, 6, WHITE, "start") + letters(away, 90, 162, 6, WHITE, "start"), i == 0))
+        out.append(timed("ask", start, letters("-", 750, 105, 6, STEEL, "end") + letters("-", 750, 162, 6, STEEL, "end")))
+        out.append(timed("guess", start, letters("WHO WINS? GUESS BEFORE THE SHOT", 90, 225, 3, GREEN, "start"), i == 0))
+        for side, name in enumerate([home, "DRAW", away]):
+            x, (bg, fg) = side * 280, COLOURS.get(name, ("#ffffff", "#142a5e"))
+            px = 4 if fits(name, 4, 262) else 3
+            text = letters(name, x + 140, boards + (30 if side == 1 else 17), px, fg) + ("" if side == 1 else letters("WIN", x + 140, boards + 55, 3, fg))
+            out.append(timed("all", start, f'<path d="M{x} {boards}h280v93h-280z" fill="#0d1d45"/><path d="M{x + 3} {boards + 3}h274v84h-274z" fill="{bg}"/>'
+                             f'<path d="M{x + 3} {boards + 81}h274v6h-274z" opacity=".22"/>{text}', i == 0))
+            if side != outcome:
+                out.append(timed("end", start, f'<path d="M{x} {boards}h280v93h-280z" fill="#0d1d45" opacity=".72"/>'))
+        x = pick * 280
+        head = (f'<path d="M{x + 98} {boards - 48}h84v51h-84z" fill="{AMBER}"/><path d="M{x + 104} {boards - 42}h72v45h-72z" fill="{PANEL}"/>'
+                + sprite(ROBOT[:6], SKIN, x + 119, boards - 36, 6))
+        out.append(timed("pick", start, f'<path d="M{x + 6} {boards + 6}h268v78h-268z" fill="none" stroke="{AMBER}" stroke-width="6"/>{head}'))
+        out.append(timed("said", start, letters(f"MY MODEL SAYS {said}, {sure}% SURE", 90, 225, 3, AMBER, "start")))
+        x = outcome * 280
+        a, b = result.split("-")
+        out.append(timed("end", start, letters(a, 750, 105, 6, AMBER, "end") + letters(b, 750, 162, 6, AMBER, "end")
+                         + letters("MY MODEL GOT IT. SAVED!" if good else "MY MODEL MISSED IT. GOAL!", 90, 225, 3, RED if good else GREEN, "start")
+                         + f'<path d="M{x + 6} {boards + 6}h268v78h-268z" fill="none" stroke="{GREEN}" stroke-width="9"/>'))
+        out.append(timed("save" if good else "goal", start, f'<use href="#b" x="237" y="{grass + 123}"/>'))
+        pose = f'<g class="h"><use href="#r" x="654" y="{grass + 48}"/></g>' if good else f'<use href="#r" transform="translate(706 {grass + 96}) rotate(90)"/>'
+        out.append(timed("pose", start, pose))
+        out.append(timed("tally", start + RESULT, letters(f"MY MODEL: {score} OUT OF {i + 1}. AND YOU?", W / 2, tally + 20, 3, AMBER)))
+
+    start = ROUNDS * ROUND
+    out.append(timed("all", start, f'<path d="M66 90h708v174H66z" fill="{PANEL}"/>' + letters("END", 750, 36, 6, STEEL, "end")
+                     + letters(f"MODEL {right}/{ROUNDS}. YOU?", W / 2, 120, 6, WHITE) + letters("ITS WEAKNESS: IT NEVER SEES A DRAW", W / 2, 195, 3, RED)
+                     + letters("COME BACK LATER FOR NEW MATCHES", W / 2, 231, 3, GREEN)
+                     + "".join(f'<path d="M{x * 280} {boards}h280v93h-280z" fill="#0d1d45"/><path d="M{x * 280 + 3} {boards + 3}h274v84h-274z" fill="{c}"/>'
+                               + letters(t, x * 280 + 140, boards + 30, 4, "#ffffff") for x, (t, c) in enumerate([("FULL", "#c8102e"), ("TIME", "#1746a2"), ("SCORE?", "#0b7a40")]))))
+    out.append(timed("pose", start, f'<g class="h"><use href="#r" x="654" y="{grass + 48}"/></g>') + timed("goal", start, f'<use href="#b" x="237" y="{grass + 123}"/>'))
+    out.append(timed("tally", start + RESULT, letters("COUNT YOUR POINTS. CAN YOU BEAT IT?", W / 2, tally + 20, 3, AMBER), True))
+    out.insert(1, f'<path d="M0 {tally}h{W}v57H0z" fill="{PANEL}"/>')
+
+    # time left to guess, then the dark grid that turns lettering into LEDs
+    out.append(f'<path class="c" d="M90 255h660v6H90z" fill="{GREEN}"/>')
+    out.append(f'<defs><pattern id="g" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 0h3v.6h-2.4v2.4h-.6z" fill="{PANEL}"/></pattern></defs>'
+               '<path d="M66 18h708v252H66z" fill="url(#g)" shape-rendering="auto"/>')
+    r = lambda t: f"{100 * t / ROUND:.1f}%"
+    move = lambda x, y: f"transform:translate({x}px,{y}px)"
+    css = (f".t{{animation-duration:{LOOP:g}s;animation-iteration-count:infinite;animation-timing-function:linear}}"
+           + window("all", 0, ROUND) + window("ask", 0, RESULT) + window("guess", 0, PICK) + window("pick", PICK, ROUND) + window("said", PICK, RESULT)
+           + window("end", RESULT, ROUND) + window("pose", SHOT + .5, ROUND) + window("tally", 0, ROUND)
+           + f"@keyframes goal{{0%,{share(SHOT - .01)}{{opacity:0;transform:none}}{share(SHOT)}{{opacity:1;transform:none}}{share(SHOT + .4)}{{{move(250, -92)}}}"
+             f"{share(SHOT + .8)},{share(ROUND - .01)}{{opacity:1;{move(528, -66)}}}{share(ROUND)},100%{{opacity:0;{move(528, -66)}}}}}"
+           + f"@keyframes save{{0%,{share(SHOT - .01)}{{opacity:0;transform:none}}{share(SHOT)}{{opacity:1;transform:none}}{share(SHOT + .3)}{{{move(230, -80)}}}"
+             f"{share(SHOT + .6)}{{{move(402, -60)}}}{share(SHOT + 1)}{{{move(330, -84)}}}{share(SHOT + 1.4)},{share(ROUND - .01)}{{opacity:1;{move(270, 0)}}}{share(ROUND)},100%{{opacity:0;{move(270, 0)}}}}}"
+           + f".p,.k,.o,.c{{animation:p {ROUND:g}s steps(1) infinite}}@keyframes p{{0%,{r(SHOT - .9)}{{{move(-72, 0)}}}{r(SHOT - .7)}{{{move(-54, -6)}}}{r(SHOT - .5)}{{{move(-36, 0)}}}"
+             f"{r(SHOT - .3)}{{{move(-18, -6)}}}{r(SHOT - .1)},100%{{transform:none}}}}"
+           + f".o{{animation-name:o}}@keyframes o{{0%{{opacity:1}}{r(SHOT)},100%{{opacity:0}}}}.k{{animation-name:k}}@keyframes k{{0%{{opacity:1}}{r(SHOT + .5)},100%{{opacity:0}}}}"
+           + f".c{{animation-name:c;animation-timing-function:linear;transform-origin:90px 0}}@keyframes c{{0%{{transform:scaleX(1)}}{r(PICK)},100%{{transform:scaleX(0)}}}}"
+           + ".h{animation:h .5s steps(1) infinite}@keyframes h{50%{transform:translateY(12px)}}" + wave)
+    hidden = "<style>.t{opacity:0}@media (prefers-reduced-motion:reduce){.s{opacity:1}}</style>"
+    return svg(W, 663, "Beat my model: guess real World Cup matches before the shot", hidden + "".join(out), css)
 
 
-def build(root, winners, days, today):
+def build(root, days, hour):
     for folder in ("img", "game"):
         shutil.rmtree(root / folder, ignore_errors=True)
-        (root / folder).mkdir()
+    (root / "img").mkdir()
     save = lambda name, text: (root / "img" / name).write_text(text, encoding="utf-8")
-    save("crowd.svg", crowd())
-    save("pitch.svg", pitch())
+    for number in range(BROADCASTS):
+        save(f"live-{number + 1}.svg", broadcast(number))
     save("forecast.svg", forecast())
-    save(slug("DRAW"), board(280, [("DRAW", 4)], ("#ffffff", "#142a5e"), "Draw"))
-    for name, colours in COLOURS.items():
-        save(slug(name), board(280, [(name, 4 if fits(name, 4, 262) else 3), ("WIN", 3)], colours, f"{nice(name)} win"))
-    save("again.svg", board(420, [("NEW MATCHES", 4)], ("#ffffff", "#142a5e"), "Play five new matches"))
-    save("sign.svg", board(420, [("SIGN THE BOARD", 4)], ("#1fa35b", "#ffffff"), "Sign the winners' board"))
-    save("look.svg", board(420, [("LOOK INSIDE IT", 4)], ("#3d8bfd", "#ffffff"), "Look inside the model"))
-    if winners:
-        user, score = winners[-1]["user"].upper(), winners[-1]["score"]
-        wall = next(t for t in (f"LAST TO BEAT IT: {user} {score}", f"{user} {score}", user) if fits(t, 3, 800))
-    else:
-        wall = "NOBODY HAS SIGNED THE WINNERS' BOARD YET"
-    save("wall.svg", board(W, [(wall, 3)], ("#0a1530", AMBER), wall.capitalize(), 57))
-    for g, game in enumerate(GAMES, 1):
-        write_game(root, g, game)
-
-    game = GAMES[today]
-    readme = scene(f"{today + 1}/start.svg", f"Beat my model. First match: {nice(game[0][0])} v {nice(game[0][1])}. Who wins? Click a board.",
-                   answers(game, 0, 0, "./", f"{REPO}/blob/HEAD/game/{today + 1}/"), "./")
-    readme += link("", "wall.svg", "100%", wall.capitalize(), "./") + "</p>\n\n"
-    forecast_alt = ("My model on 5 June 2026: Spain 32%, Argentina 21%, France 13%, England 6%. "
-                    "The World Cup on 19 July 2026: Spain, Argentina, England, France.")
-    readme += f'<p align="center">{link(f"https://github.com/{USER}/FIFA-World-cup-prediction-2026", "forecast.svg", "100%", forecast_alt, "./")}</p>\n\n'
+    alt = "Beat my model, live: guess the result of real World Cup matches before the striker shoots. My model answers too."
+    readme = f'<p align="center">{picture(f"live-{hour % BROADCASTS + 1}.svg", alt)}</p>\n\n'
+    readme += f'<p align="center">{picture("forecast.svg", FORECAST)}</p>\n\n'
     save("arcade.svg", arcade_sign())
-    readme += f'<p align="center">{link(ARCADE, "arcade.svg", "100%", "I trained six more AIs. Beat them too.", "./")}'
+    readme += f'<p align="center">{link(ARCADE, "arcade.svg", "I trained six more AIs. Beat them too.")}<br>'
     for name, (score, *_) in CABINETS.items():
         save(f"arcade-{name.lower()}.svg", cabinet(name))
-        readme += link(f"{ARCADE}{name.lower()}.html", f"arcade-{name.lower()}.svg", "33.33%",
-                       f"Play {name.title()}. " + (f"Score to beat: {score}" if score else "Five levels to beat"), "./")
+        readme += link(f"{ARCADE}{name.lower()}.html", f"arcade-{name.lower()}.svg",
+                       f"Play {name.title()}. " + (f"Score to beat: {score}" if score else "Five levels to beat"), SIZE // 6)
     readme += "</p>\n\n"
     if any(level for *_, level in days):
         save("swarm.svg", swarm(days))
-        readme += f'<p align="center">{link("", "swarm.svg", "100%", "A swarm of small robots eating the green squares of my contribution calendar", "./")}</p>\n\n'
-    readme += ("I'm Mehdi. I look for patterns where others see randomness.\n\n"
+        readme += f'<p align="center">{picture("swarm.svg", "Small robots eating the green squares of my contribution calendar")}</p>\n\n'
+    readme += ("<div align=\"center\">\n\nI'm Mehdi. I look for patterns where others see randomness.\n\n"
                "Six days before the World Cup, my football model picked the champion, the runner-up and all four semi-finalists. "
-               "But it has one weakness. Play against it and try to find it.\n\n"
+               "But it has one weakness. Guess along with it and try to find it.\n\n"
                f"The [six arcade AIs](https://github.com/{USER}/Humain-VS-AI) each learned their game in a different way.\n\n"
-               f"Got data that looks like noise? [Send it to me]({LINKEDIN}).\n")
+               f"Got data that looks like noise? [Send it to me]({LINKEDIN}).\n\n</div>\n")
     (root / "README.md").write_text(readme, encoding="utf-8")
 
 
-def sign(winners):
-    """Add the issue's author to the winners, if the title is a possible winning score."""
-    issue = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))["issue"]
-    score = re.fullmatch(r"I beat the model ([0-5])-([0-5])", issue["title"].strip())
-    user = issue["user"]["login"]
-    possible = {sum(m[3] == m[4] for m in game) for game in GAMES}
-    if not score or int(score[2]) not in possible or score[1] <= score[2] or not re.fullmatch(r"[A-Za-z0-9-]{1,39}", user):
-        return winners
-    return [w for w in winners if w["user"] != user] + [{"user": user, "score": f"{score[1]}-{score[2]}"}]
+FORECAST = ("My model on 5 June 2026: Spain 32%, Argentina 21%, France 13%, England 6%. "
+            "The World Cup on 19 July 2026: Spain, Argentina, England, France.")
 
 
 if __name__ == "__main__":
     here = Path(__file__).resolve().parent
-    store = here / "winners.json"
-    people = json.loads(store.read_text(encoding="utf-8")) if store.exists() else []
-    if "sign" in sys.argv:
-        people = sign(people)
-    store.write_text(json.dumps(people, indent=1) + "\n", encoding="utf-8")
-    build(here, people, calendar(here / "calendar.json"), int(time.time() // 3600) % len(GAMES))
+    (here / "winners.json").unlink(missing_ok=True)  # left over from the first version
+    now = int(time.time() // 3600)  # the extra step per day keeps 9 o'clock from always showing the same matches
+    build(here, calendar(here / "calendar.json"), now + now // 24)
