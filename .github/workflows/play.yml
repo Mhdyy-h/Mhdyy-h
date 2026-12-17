@@ -1,0 +1,48 @@
+name: Beat my model
+
+on:
+  push:
+    branches: [main]
+    paths: [build.py, .github/workflows/play.yml]
+  schedule:
+    - cron: "17 * * * *" # new matches every hour
+  issues:
+    types: [opened]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  stadium:
+    if: github.event_name != 'issues' || startsWith(github.event.issue.title, 'I beat the model')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Build and save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python3 build.py $MODE
+            rm -rf __pycache__
+            git add -A
+            git diff --cached --quiet && exit 0
+            git commit -q -m "Update the stadium"
+            git push -q origin HEAD:main && exit 0
+            sleep $((attempt * 3))
+          done
+          exit 1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MODE: ${{ github.event_name == 'issues' && 'sign' || '' }}
+      - if: github.event_name == 'issues'
+        run: gh issue close "$NUMBER" --comment "Well played. If your score was a winning one, your name is on the board now."
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
