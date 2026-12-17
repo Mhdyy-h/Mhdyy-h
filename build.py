@@ -510,18 +510,18 @@ def build(root, days, hour):
         save(f"live-{number + 1}.svg", broadcast(number))
     save("forecast.svg", forecast())
     alt = "Beat my model, live: guess the result of real World Cup matches before the striker shoots. My model answers too."
-    readme = f'<p align="center">{picture(f"live-{hour % BROADCASTS + 1}.svg", alt)}</p>\n\n'
-    readme += f'<p align="center">{picture("forecast.svg", FORECAST)}</p>\n\n'
+    readme = f'<p align="center">{picture(f"live-{hour % BROADCASTS + 1}.svg", alt)}</p>\n\n<br>\n\n'
+    readme += f'<p align="center">{picture("forecast.svg", FORECAST)}</p>\n\n<br>\n\n'
     save("arcade.svg", arcade_sign())
     readme += f'<p align="center">{link(ARCADE, "arcade.svg", "I trained six more AIs. Beat them too.")}<br>'
     for name, (score, *_) in CABINETS.items():
         save(f"arcade-{name.lower()}.svg", cabinet(name))
         readme += link(f"{ARCADE}{name.lower()}.html", f"arcade-{name.lower()}.svg",
                        f"Play {name.title()}. " + (f"Score to beat: {score}" if score else "Five levels to beat"), SIZE // 6)
-    readme += "</p>\n\n"
+    readme += "</p>\n\n<br>\n\n"
     if any(level for *_, level in days):
         save("swarm.svg", swarm(days))
-        readme += f'<p align="center">{picture("swarm.svg", "Small robots eating the green squares of my contribution calendar")}</p>\n\n'
+        readme += f'<p align="center">{picture("swarm.svg", "Small robots eating the green squares of my contribution calendar")}</p>\n\n<br>\n\n'
     readme += ("<div align=\"center\">\n\nI'm Mehdi. I look for patterns where others see randomness.\n\n"
                "Six days before the World Cup, my football model picked the champion, the runner-up and all four semi-finalists. "
                "But it has one weakness. Guess along with it and try to find it.\n\n"
