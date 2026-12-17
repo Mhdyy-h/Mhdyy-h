@@ -1,0 +1,3 @@
+<p align="center"><img src="../../img/11/1-1-right.svg" width="100%" align="top" alt="Turkey 0-1 Paraguay. You 1, model 0."><img src="../../img/crowd.svg" width="100%" align="top" alt=""><a href="2-1-wrong.md"><img src="../../img/pick-curacao.svg" width="33.33%" align="top" alt="Curacao win"></a><a href="2-1-wrong.md"><img src="../../img/pick-draw.svg" width="33.33%" align="top" alt="Draw"></a><a href="2-2-right.md"><img src="../../img/pick-ivory-coast.svg" width="33.33%" align="top" alt="Ivory Coast win"></a><img src="../../img/pitch.svg" width="100%" align="top" alt=""></p>
+
+Round 2 of 5. [Back to my profile](https://github.com/Mhdyy-h)

@@ -1,0 +1,3 @@
+<p align="center"><img src="../../img/11/2-1-wrong.svg" width="100%" align="top" alt="Curacao 0-2 Ivory Coast. You 1, model 1."><img src="../../img/crowd.svg" width="100%" align="top" alt=""><a href="3-1-wrong.md"><img src="../../img/pick-canada.svg" width="33.33%" align="top" alt="Canada win"></a><a href="3-2-right.md"><img src="../../img/pick-draw.svg" width="33.33%" align="top" alt="Draw"></a><a href="3-1-wrong.md"><img src="../../img/pick-bosnia.svg" width="33.33%" align="top" alt="Bosnia win"></a><img src="../../img/pitch.svg" width="100%" align="top" alt=""></p>
+
+Round 3 of 5. [Back to my profile](https://github.com/Mhdyy-h)
