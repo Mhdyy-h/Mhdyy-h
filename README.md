@@ -1,4 +1,4 @@
-<p align="center"><picture><img src="./img/live-20.svg" width="720" align="top" alt="Beat my model, live: guess the result of real World Cup matches before the striker shoots. My model answers too."></picture></p>
+<p align="center"><picture><img src="./img/live-23.svg" width="720" align="top" alt="Beat my model, live: guess the result of real World Cup matches before the striker shoots. My model answers too."></picture></p>
 
 <br>
 
